@@ -93,7 +93,7 @@ function renderTimeline() {
   d.events.forEach((e) => {
     const [x, y] = pos(e);
     let color = COLORS[e.type], r = 9;
-    if (sel && d.has_vector) {
+    if (sel && d.has_vector && S.clock === "vector") {
       const rl = e.id === sel.id ? "self" : rel(e.vector, sel.vector);
       if (rl === "self") { color = "#1D3557"; r = 11; }
       else if (rl === "before") color = "#457B9D";
@@ -113,17 +113,34 @@ function renderTimeline() {
 }
 function showInfo() {
   const d = S.data, el = $("eventInfo");
-  if (S.sel === null) { el.textContent = ""; return; }
+
+  if (S.sel === null) {
+    el.textContent = "";
+    return;
+  }
+
   const e = d.events.find((x) => x.id === S.sel);
   let p = 0, f = 0, c = 0;
-  if (d.has_vector) d.events.forEach((o) => {
-    if (o.id === e.id) return;
-    const r = rel(o.vector, e.vector);
-    if (r === "before") p++; else if (r === "after") f++; else if (r === "concurrent") c++;
-  });
-  el.innerHTML = `<b>P${esc(e.proc)} · ${esc(e.type)}</b> — t = ${esc(e.time ?? "—")} ms · Lamport = ${esc(e.lamport ?? "—")} · Vecteur = ${esc(fmtV(e.vector))}`
+
+  // Calculer les relations uniquement en mode vectoriel
+  if (d.has_vector && S.clock === "vector") {
+    d.events.forEach((o) => {
+      if (o.id === e.id) return;
+
+      const r = rel(o.vector, e.vector);
+
+      if (r === "before") p++;
+      else if (r === "after") f++;
+      else if (r === "concurrent") c++;
+    });
+  }
+
+  el.innerHTML =
+    `<b>P${esc(e.proc)} · ${esc(e.type)}</b> — t = ${esc(e.time ?? "—")} ms · Lamport = ${esc(e.lamport ?? "—")} · Vecteur = ${esc(fmtV(e.vector))}`
     + (e.msg ? ` · msg ${esc(e.msg)}` : "")
-    + (d.has_vector ? ` · passé : <b>${p}</b> · futur : <b>${f}</b> · concurrents : <b>${c}</b>` : "");
+    + (d.has_vector && S.clock === "vector"
+        ? ` · passé : <b>${p}</b> · futur : <b>${f}</b> · concurrents : <b>${c}</b>`
+        : "");
 }
 
 /* ---------- Comparaison ---------- */
@@ -181,7 +198,7 @@ function renderEvents() {
 
 /* ---------- Lancement Docker ---------- */
 function setRunning(running) {
-  ["btnLamport", "btnVector"].forEach((id) => ($(id).disabled = running));
+  ["btnLamport"].forEach((id) => ($(id).disabled = running));
   $("btnStop").disabled = !running;
 }
 async function launch(mode) {
@@ -212,7 +229,6 @@ async function pollStatus() {
   }
 }
 $("btnLamport").addEventListener("click", () => launch("lamport"));
-$("btnVector").addEventListener("click", () => launch("vector"));
 $("btnStop").addEventListener("click", () => fetch("/api/stop", { method: "POST" }));
 /* ---------- Scénarios ---------- */
 async function loadScenarios() {
