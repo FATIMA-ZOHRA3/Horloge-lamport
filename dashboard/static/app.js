@@ -33,6 +33,8 @@ document.querySelectorAll('input[name="clock"]').forEach((r) =>
 /* ---------- Chargement ---------- */
 async function loadSources() {
   const list = await (await fetch("/api/sources")).json();
+  const ids = list.map((s) => s.id);
+  if (!ids.includes(S.source)) S.source = ids.includes("journaux_reels/chaine_3") ? "journaux_reels/chaine_3" : (ids[0] || "docker");
   $("source").innerHTML = list.map((s) => `<option value="${s.id}">${esc(s.label)} (${s.files} CSV)</option>`).join("");
   $("source").value = S.source;
 }
@@ -185,6 +187,8 @@ function setRunning(running) {
   $("btnStop").disabled = !running;
 }
 async function launch(mode) {
+  const dk = await (await fetch("/api/docker")).json();
+  if (!dk.ok) { alert("Le lancement des processus C n'est disponible qu'en local (Docker Desktop). Ici, choisis un journal enregistre dans la liste « Source »."); return; }
   const body = { mode, scenario: $("scenario").value, n: Number($("nproc").value) };
   const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) { alert((await r.json()).error); return; }
