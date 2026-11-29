@@ -169,7 +169,7 @@ function renderCausal() {
 }
 $("btnCausal").addEventListener("click", async () => {
   $("causalOut").textContent = "Exécution…";
-  const r = await fetch("/api/causalite", { method: "POST" });
+  const r = await fetch("/api/causalite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: S.source }) });
   $("causalOut").textContent = (await r.json()).output || "(aucune sortie)";
 });
 
