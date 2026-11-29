@@ -172,8 +172,10 @@ def status():
 def causalite():
     if not os.path.isfile(CAUSALITE):
         return jsonify({"output": "detection_causalite.py introuvable dans analyse_python/."}), 404
+    body = request.get_json(silent=True) or {}
+    dossier = source_dir(str(body.get("source", "docker")))
     try:
-        r = subprocess.run([sys.executable, CAUSALITE], cwd=ANALYSE_DIR, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, CAUSALITE, dossier, "--paires"], cwd=ANALYSE_DIR, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=120)
         return jsonify({"output": (r.stdout or "") + (r.stderr or "")})
     except subprocess.TimeoutExpired:

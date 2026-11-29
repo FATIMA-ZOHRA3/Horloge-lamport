@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "index.py": {
+      "includeFiles": "{dashboard,journaux_reels,scenarios,analyse_python}/**"
+    }
+  }
+}
